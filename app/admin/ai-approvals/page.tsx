@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { supabase } from '@/lib/supabase';
 import { logAdminAction } from '@/components/admin/admin-layout';
 import { toast } from 'sonner';
-import { Bot, Check, X, CreditCard as Edit, FileText, Sparkles, ArrowLeft, Globe, Clock, ExternalLink, RefreshCw, CircleAlert as AlertCircle, ThumbsUp, ThumbsDown, Eye } from 'lucide-react';
+import { Bot, Check, X, CreditCard as Edit, FileText, Sparkles, ArrowLeft, Globe, Clock, ExternalLink, RefreshCw, CircleAlert as AlertCircle, ThumbsUp, ThumbsDown, Eye, Plus } from 'lucide-react';
 
 interface ScrapedArticle {
   id: string;
@@ -223,6 +223,53 @@ export default function AdminAIApprovalsPage() {
     setProcessing(false);
   };
 
+  const handleAddTestArticle = async () => {
+    const testArticles = [
+      {
+        title: 'DVSC új igazolása: francia csatár érkezik Debrecenbe',
+        url: `https://test-dvsc.hu/francia-csatar-${Date.now()}`,
+        content: 'A DVSC hivatalosan bejelentette új igazolását. A francia támadó, aki korábban a Ligue 1-ben játszott, kétéves szerződést írt alá a debreceni klubbal. A játékos elmondta, hogy örömmel csatlakozik a Lokihoz és bízik abban, hogy sok góllal segítheti a csapatot a bajnokságban.',
+        description: 'DVSC új francia csatárt igazolt',
+        source: 'DVSC Official',
+        publishedAt: new Date().toISOString(),
+      },
+      {
+        title: 'Bajnoki mérkőzés: DVSC - Ferencváros 2:1',
+        url: `https://test-dvsc.hu/meccs-FTC-${Date.now()}`,
+        content: 'A DVSC fontos győzelmet aratott a Ferencváros ellen. A meccsen Dzsudzsák két gólt szerzett, míg a vendégek egyet tudtak szerezni. A győzelemmel a DVSC feljött a tabella második helyére.',
+        description: 'DVSC megverte a Ferencvárost',
+        source: 'Nemzeti Sport Online (NSO)',
+        publishedAt: new Date(Date.now() - 3600000).toISOString(),
+      },
+      {
+        title: 'Ifjúsági akadémia: új tehetségek a DVSC-ben',
+        url: `https://test-dvsc.hu/akademia-uj-tehetsegek-${Date.now()}`,
+        content: 'A DVSC utánpótlás akadémiáján több új tehetség is bemutatkozott. Az U19-es csapatban három 17 éves játékos kapott lehetőséget, akik remek teljesítményt nyújtottak a legutóbbi mérkőzésen.',
+        description: 'Új tehetségek a DVSC akadémián',
+        source: 'DVSC Official',
+        publishedAt: new Date(Date.now() - 7200000).toISOString(),
+      },
+    ];
+
+    setProcessing(true);
+    try {
+      let added = 0;
+      for (const article of testArticles) {
+        const response = await fetch('/api/ai-webhook', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(article),
+        });
+        if (response.ok) added++;
+      }
+      toast.success(`Added ${added} test articles! Click "Process Pending with AI" to process them.`);
+      loadData();
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to add test articles');
+    }
+    setProcessing(false);
+  };
+
   // Detail view for a draft
   if (selectedDraft) {
     const draft = editing ? editForm : selectedDraft;
@@ -393,6 +440,9 @@ export default function AdminAIApprovalsPage() {
           <p className="text-sm text-muted-foreground">Review AI-processed news before publishing</p>
         </div>
         <div className="flex items-center gap-2">
+          <Button variant="default" onClick={handleAddTestArticle} disabled={processing} className="bg-blue-600 hover:bg-blue-700">
+            + Add Test Articles
+          </Button>
           <Button variant="outline" onClick={handleProcessAI} disabled={processing}>
             <RefreshCw className={`mr-2 h-4 w-4 ${processing ? 'animate-spin' : ''}`} />
             {processing ? 'Processing...' : 'Process Pending with AI'}
